@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calendario de Adviento · Julenny</title>
+  <style>
+    :root {
+      --bg-green: #123324;
+      --bg-deep: #0b2016;
+      --gold: #e5bc63;
+      --gold-soft: rgba(229, 188, 99, 0.34);
+      --pink: #ff69a4;
+      --cream: #fff9ef;
+      --ink: #1f2421;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-green);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(229, 188, 99, 0.16), transparent 46%),
+        radial-gradient(circle at 15% 25%, rgba(166, 38, 52, 0.14), transparent 36%),
+        radial-gradient(circle at 85% 30%, rgba(229, 188, 99, 0.11), transparent 38%),
+        radial-gradient(rgba(255, 249, 239, 0.11) 1.4px, transparent 1.4px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 20px 20px;
+      color: var(--cream);
+      padding: 20px 12px 64px;
+      overflow-x: hidden;
+    }
+
+    .door-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.45s ease 0.55s, visibility 0.45s ease 0.55s;
+    }
+
+    .door-overlay.opened {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .door-leaf {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 50vw;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.025) 0px,
+          rgba(255, 255, 255, 0.025) 2px,
+          transparent 2px,
+          transparent 14px
+        ),
+        linear-gradient(180deg, #1a4230, #0f291d);
+      transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.48);
+    }
+
+    .door-leaf.left {
+      left: 0;
+      border-right: 1px solid rgba(229, 188, 99, 0.38);
+      transform-origin: left center;
+    }
+
+    .door-leaf.right {
+      right: 0;
+      border-left: 1px solid rgba(229, 188, 99, 0.38);
+      transform-origin: right center;
+    }
+
+    .door-leaf::before {
+      content: "";
+      position: absolute;
+      inset: 22px;
+      border: 1px solid rgba(229, 188, 99, 0.25);
+      border-radius: 6px;
+    }
+
+    .door-overlay.opening .door-leaf.left {
+      transform: perspective(1200px) rotateY(-78deg) translateX(-12%);
+    }
+
+    .door-overlay.opening .door-leaf.right {
+      transform: perspective(1200px) rotateY(78deg) translateX(12%);
+    }
+
+    .door-flash {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(255, 249, 219, 0.98) 0%, rgba(229, 188, 99, 0.58) 28%, transparent 70%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 2002;
+    }
+
+    .door-overlay.opening .door-flash {
+      animation: flashBurst 0.95s ease-out forwards;
+    }
+
+    @keyframes flashBurst {
+      0% { opacity: 0; transform: scale(0.75); }
+      35% { opacity: 1; transform: scale(1.08); }
+      100% { opacity: 0; transform: scale(1.35); }
+    }
+
+    .welcome-card {
+      position: relative;
+      z-index: 2003;
+      width: min(86vw, 340px);
+      padding: 28px 22px;
+      border-radius: 22px;
+      background: rgba(11, 32, 22, 0.94);
+      border: 1px solid rgba(229, 188, 99, 0.36);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+      text-align: center;
+      transition: transform 0.45s ease, opacity 0.4s ease;
+    }
+
+    .door-overlay.opening .welcome-card {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+
+    .welcome-kicker {
+      font-size: 0.72rem;
+      letter-spacing: 0.24em;
+      color: rgba(255, 249, 239, 0.75);
+      margin-bottom: 10px;
+    }
+
+    .welcome-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.95rem;
+      line-height: 1.15;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .welcome-heart {
+      color: var(--pink);
+      font-size: 1rem;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .welcome-sub {
+      margin-top: 14px;
+      font-size: 0.9rem;
+      line-height: 1.38;
+      color: rgba(255, 249, 239, 0.8);
+    }
+
+    .app-wrap {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .holiday-header {
+      text-align: center;
+      margin-bottom: 16px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(23, 58, 41, 0.82), rgba(12, 31, 22, 0.88));
+      border: 1px solid var(--gold-soft);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+    }
+
+    .holiday-lights {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .bulb {
+      width: 9px;
+      height: 12px;
+      border-radius: 50%;
+      opacity: 0.92;
+    }
+
+    .bulb:nth-child(3n+1) { background: #f2cf7e; box-shadow: 0 0 8px rgba(242, 207, 126, 0.75); }
+    .bulb:nth-child(3n+2) { background: #c93b4b; box-shadow: 0 0 8px rgba(201, 59, 75, 0.75); }
+    .bulb:nth-child(3n)   { background: #ff79ad; box-shadow: 0 0 8px rgba(255, 121, 173, 0.75); }
+
+    .holiday-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--cream);
+      letter-spacing: 0.02em;
+    }
+
+    .holiday-title span {
+      color: var(--pink);
+    }
+
+    .board-frame {
+      position: relative;
+      border-radius: 22px;
+      padding: 18px 12px 18px;
+      background: rgba(14, 39, 27, 0.78);
+      border: 1px solid var(--gold-soft);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .corner-sparkle {
+      position: absolute;
+      top: -11px;
+      font-size: 1.35rem;
+      color: #f6d384;
+      text-shadow: 0 0 12px rgba(246, 211, 132, 0.85);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .corner-sparkle.left { left: 8px; }
+    .corner-sparkle.right { right: 8px; }
+
+    .holly-sprig {
+      position: absolute;
+      top: -6px;
+      font-size: 1.15rem;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .holly-sprig.left { left: 28px; }
+    .holly-sprig.right { right: 28px; transform: scaleX(-1); }
+
+    .gifts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-rows: 68px;
+      grid-auto-flow: dense;
+      gap: 10px;
+    }
+
+    .gift-tile {
+      position: relative;
+      border: none;
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      padding: 8px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+      transition: transform 0.16s ease, filter 0.16s ease;
+    }
+
+    .gift-tile.unlocked:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+    }
+
+    .gift-tile.locked {
+      cursor: not-allowed;
+      opacity: 0.9;
+    }
+
+    .gift-tile.span-2 {
+      grid-row: span 2;
+    }
+
+    .gift-tile::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 11px;
+      transform: translateX(-50%);
+      background: var(--ribbon-main, rgba(248, 224, 178, 0.88));
+      pointer-events: none;
+    }
+
+    .gift-tile::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 11px;
+      transform: translateY(-50%);
+      background: var(--ribbon-main, rgba(248, 224, 178, 0.88));
+      pointer-events: none;
+    }
+
+    .bow-knot {
+      position: relative;
+      z-index: 2;
+      margin: auto;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--bow-color, #f4d388);
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+
+    .day-badge {
+      position: relative;
+      z-index: 3;
+      min-width: 28px;
+      height: 26px;
+      padding: 0 7px;
+      border-radius: 7px;
+      background: rgba(255, 250, 240, 0.94);
+      color: var(--ink);
+      font-size: 0.92rem;
+      font-weight: 800;
+      line-height: 26px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    .lock-pill {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      z-index: 3;
+      background: rgba(20, 26, 22, 0.82);
+      color: #f6efe2;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 7px;
+      padding: 3px 7px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .opened-pill {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      z-index: 3;
+      background: rgba(255, 105, 164, 0.92);
+      color: #ffffff;
+      border-radius: 7px;
+      padding: 2px 6px;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+
+    .wrap-crimson {
+      background: repeating-linear-gradient(135deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 6px, transparent 6px, transparent 14px), linear-gradient(160deg, #9c2b38, #6b1721);
+      --ribbon-main: rgba(246, 222, 177, 0.88);
+      --bow-color: #f5d488;
+    }
+
+    .wrap-gold {
+      background: linear-gradient(160deg, #b88b35, #87611d);
+      --ribbon-main: rgba(255, 245, 224, 0.82);
+      --bow-color: #fff3d6;
+    }
+
+    .wrap-navy {
+      background: repeating-linear-gradient(135deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 6px, transparent 6px, transparent 14px), linear-gradient(160deg, #21406b, #142744);
+      --ribbon-main: rgba(237, 206, 134, 0.86);
+      --bow-color: #f3d286;
+    }
+
+    .wrap-plum {
+      background: linear-gradient(160deg, #69426e, #46294b);
+      --ribbon-main: rgba(244, 213, 223, 0.84);
+      --bow-color: #f7c7d8;
+    }
+
+    .wrap-rosewood {
+      background: linear-gradient(160deg, #8e4556, #612b38);
+      --ribbon-main: rgba(247, 224, 229, 0.84);
+      --bow-color: #fae1e7;
+    }
+
+    .wrap-pine {
+      background: repeating-linear-gradient(135deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 6px, transparent 6px, transparent 14px), linear-gradient(160deg, #3f6d53, #274835);
+      --ribbon-main: rgba(244, 221, 174, 0.84);
+      --bow-color: #f4d388;
+    }
+
+    .wrap-copper {
+      background: linear-gradient(160deg, #9c5234, #6b341e);
+      --ribbon-main: rgba(248, 228, 206, 0.84);
+      --bow-color: #fce8d2;
+    }
+
+    .wrap-teal {
+      background: linear-gradient(160deg, #285c57, #183c38);
+      --ribbon-main: rgba(235, 206, 138, 0.84);
+      --bow-color: #f2d288;
+    }
+
+    .wrap-violet {
+      background: linear-gradient(160deg, #564675, #372c4d);
+      --ribbon-main: rgba(232, 224, 247, 0.84);
+      --bow-color: #e7dcfb;
+    }
+
+    .wrap-sand {
+      background: linear-gradient(160deg, #c2aa84, #967f5c);
+      --ribbon-main: rgba(116, 36, 46, 0.84);
+      --bow-color: #8c2734;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1500;
+      background: rgba(5, 14, 10, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 460px;
+      background: var(--cream);
+      color: var(--ink);
+      border-radius: 20px;
+      padding: 22px 20px;
+      border: 2px solid var(--gold);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55);
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .modal-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #ffe3ee;
+      color: #c2255c;
+      margin-bottom: 12px;
+    }
+
+    .modal-media {
+      margin-bottom: 14px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #10241a;
+    }
+
+    .modal-media img,
+    .modal-media iframe {
+      display: block;
+      width: 100%;
+      border: none;
+    }
+
+    .modal-media img {
+      max-height: 320px;
+      object-fit: cover;
+    }
+
+    .modal-media iframe {
+      height: 245px;
+    }
+
+    .modal-msg {
+      font-size: 1rem;
+      line-height: 1.58;
+      color: #262e29;
+      margin-bottom: 18px;
+      white-space: pre-line;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .btn-primary {
+      background: #143627;
+      color: var(--cream);
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      padding: 9px 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="door-overlay" id="doorOverlay" role="dialog" aria-label="Bienvenida al calendario de adviento">
+    <div class="door-flash" aria-hidden="true"></div>
+    <div class="door-leaf left" aria-hidden="true"></div>
+    <div class="door-leaf right" aria-hidden="true"></div>
+    <div class="welcome-card">
+      <div class="welcome-kicker">FELIZ NAVIDAD</div>
+      <div class="welcome-title">Para<br />Julenny<span class="welcome-heart">♥</span></div>
+      <div class="welcome-sub">Abriendo tu calendario de adviento...</div>
+    </div>
+  </div>
+
+  <div class="app-wrap">
+    <header class="holiday-header">
+      <div class="holiday-lights" aria-hidden="true">
+        <span class="bulb"></span>
+        <span class="bulb"></span>
+        <span class="bulb"></span>
+        <span class="bulb"></span>
+        <span class="bulb"></span>
+        <span class="bulb"></span>
+        <span class="bulb"></span>
+      </div>
+      <div class="holiday-title">Calendario de Adviento · Julenny <span>♥</span></div>
+    </header>
+
+    <main class="board-frame">
+      <span class="corner-sparkle left" aria-hidden="true">✦</span>
+      <span class="holly-sprig left" aria-hidden="true">🌿</span>
+      <span class="holly-sprig right" aria-hidden="true">🌿</span>
+      <span class="corner-sparkle right" aria-hidden="true">✦</span>
+      <div class="gifts-grid" id="giftsGrid"></div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <span class="modal-tag" id="modalTag">DÍA 1</span>
+      <div class="modal-media" id="modalMedia" style="display:none;"></div>
+      <p class="modal-msg" id="modalMsg"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="closeModalBtn">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MAX_UNLOCKED_DAY = 10;
+    const STORAGE_OPENED_KEY = "julenny_advent_final_opened_v1";
+
+    const gifts = {
+      1: {
+        message: "Feliz 1 de diciembre mami.\nEscogí esta foto porque me gusta mucho ya que es cuando nos empezabamos a conocer 🩷.",
+        imageUrl: "https://i.ibb.co/6cQGbXRy/Screenshot-2022-11-02-23-46-17-178-com-dts-freefireth-Original.jpg",
+        drivePreviewUrl: ""
+      },
+      2: {
+        message: "Recuerdo muy bien cuando pasar todas las noches viendo mi historia animada con usted 🌷.",
+        imageUrl: "",
+        drivePreviewUrl: "https://drive.google.com/file/d/163jKkX2ki3iOU-ufGS4D_YngKc2rrw4I/preview"
+      },
+      3: {
+        message: "Ahí está el perrito que tanto te gusta y por lo mucho que te gusta te lo dibuje 🩷.",
+        imageUrl: "https://i.ibb.co/Cs9CD9Qt/5-sin-t-tulo-20241227172848.png",
+        drivePreviewUrl: ""
+      },
+      4: {
+        message: "Aquí estamos haciendo match en el juego que pasábamos jugando de noche también 🌷.",
+        imageUrl: "https://i.ibb.co/YBhQs5TS/IMG-2200.jpg",
+        drivePreviewUrl: ""
+      },
+      5: {
+        message: "Recuerdo cuando compraba comida y me la llevaba a la casa para darte 🥹.",
+        imageUrl: "https://i.ibb.co/XZ5HD2ND/IMG-20230123-213237.jpg",
+        drivePreviewUrl: ""
+      },
+      6: {
+        message: "Aún guardo la foto del conejito que me hiciste pero la que no tengo es la del muñeco del free 🥲.",
+        imageUrl: "https://i.ibb.co/zhqG1Yw2/IMG-20230126-155612.jpg",
+        drivePreviewUrl: ""
+      },
+      7: {
+        message: "En esta foto te ves bien mami 😩 me encantas mi flaca bella 🫂💕.",
+        imageUrl: "https://i.ibb.co/MyryX4Lp/IMG-2602.png",
+        drivePreviewUrl: ""
+      },
+      8: {
+        message: "Me encantan ver estos videos porque son como una cápsula del tiempo y recordar viejos tiempos ✨.",
+        imageUrl: "",
+        drivePreviewUrl: "https://drive.google.com/file/d/1gqvLOWWuRDFoyTxZ79v9-OlhrvJW0zAq/preview"
+      },
+      9: {
+        message: "Te dedico una de mis musicas favoritas 🩷.",
+        imageUrl: "",
+        drivePreviewUrl: "https://drive.google.com/file/d/1rQiJAj2vzFlWhnbcEi23Z-Y8qU374uSs/preview"
+      },
+      10: {
+        message: "Mira que lindos nos vemos mi amorcito 😭🩷",
+        imageUrl: "https://i.ibb.co/x8mW6yKP/IMG-7967.jpg",
+        drivePreviewUrl: ""
+      },
+      11: {
+        message: "Te acuerdas cuando dis que nos dibuje y me dijo que porque la había pintado negra 😭💕.",
+        imageUrl: "https://i.ibb.co/M53DbfwC/6-sin-t-tulo-20241227192619.png",
+        drivePreviewUrl: ""
+      },
+      12: {
+        message: "Encontré esta flor por ahí y te la quise mostrar 🌷.",
+        imageUrl: "https://i.ibb.co/yBFd4CHy/IMG-4129.jpg",
+        drivePreviewUrl: ""
+      },
+      13: {
+        message: "te ganaste un cupón mi vida 😍",
+        imageUrl: "https://i.ibb.co/j9WQ0MVk/IMG-7998.jpg",
+        drivePreviewUrl: ""
+      },
+      14: {
+        message: "Que dulces quieres mami? 🥹",
+        imageUrl: "https://i.ibb.co/jjfXtRD/IMG-7997.jpg",
+        drivePreviewUrl: ""
+      },
+      15: {
+        message: "Te ganasteis muchos besitos 👩🏻‍❤️‍💋‍👨🏻",
+        imageUrl: "https://i.ibb.co/Mx65CDjf/IMG-7996.jpg",
+        drivePreviewUrl: ""
+      },
+      16: {
+        message: "Ojo 👁️ “restricciones aplican” te amoooo 🩷",
+        imageUrl: "https://i.ibb.co/qLy43jnG/IMG-7999.jpg",
+        drivePreviewUrl: ""
+      },
+      17: {
+        message: "Muchos regalos te estoy dando ehh 😔🩷",
+        imageUrl: "https://i.ibb.co/7x7hsVjQ/IMG-7998.jpg",
+        drivePreviewUrl: ""
+      },
+      18: {
+        message: "La que tú quieras mami 👩🏻‍❤️‍💋‍👨🏻",
+        imageUrl: "https://i.ibb.co/Y7k7SXQq/IMG-7998.jpg",
+        drivePreviewUrl: ""
+      },
+      19: {
+        message: "Que quieres jugar mi amor? 🥹",
+        imageUrl: "https://i.ibb.co/7ddsXYsp/IMG-8001.jpg",
+        drivePreviewUrl: ""
+      },
+      20: {
+        message: "Quiere que nos vayamos a dormir? 😴",
+        imageUrl: "https://i.ibb.co/JWZ0L9GH/IMG-8003.jpg",
+        drivePreviewUrl: ""
+      },
+      21: {
+        message: "pídame su café pues 😠",
+        imageUrl: "https://i.ibb.co/dwcM7x1r/IMG-8004.jpg",
+        drivePreviewUrl: ""
+      },
+      22: {
+        message: "pues ni modo y si no pues ya no será canjeado 😠💔",
+        imageUrl: "https://i.ibb.co/d4c8z20Q/IMG-8002.jpg",
+        drivePreviewUrl: ""
+      },
+      23: {
+        message: "JOJOJO ya casi es navidad mi amor 🎅🏼",
+        imageUrl: "",
+        drivePreviewUrl: "https://drive.google.com/file/d/1LFHO2kdI9s5xTD0ztNYvPepsXLvQ5td-/preview"
+      },
+      24: {
+        message: "Llegamos al 24 y a nuestra quinta Navidad juntos 🎄🩷. Cinco años compartiendo risas, momentos, aprendizajes y un cariño que se ha quedado ahí firme. Gracias por ser parte de mis días y por hacer que estas fechas se sientan especiales. Te amo muchísimo mi vida, que esta Navidad nos encuentre cerquita en el corazón y con mil cosas lindas por venir ✨👩🏻‍❤️‍💋‍👨🏻",
+        imageUrl: "https://i.ibb.co/Qw7VBWT/1-EAB4-C53-455-A-47-A0-BC46-63-FE8-D90552-E.png",
+        drivePreviewUrl: ""
+      }
+    };
+
+    const tileLayout = [
+      { day: 3,  wrap: "wrap-crimson", tall: false },
+      { day: 12, wrap: "wrap-gold",    tall: false },
+      { day: 1,  wrap: "wrap-navy",    tall: true  },
+      { day: 19, wrap: "wrap-plum",    tall: false },
+      { day: 7,  wrap: "wrap-rosewood",tall: false },
+      { day: 15, wrap: "wrap-pine",    tall: true  },
+      { day: 2,  wrap: "wrap-copper",  tall: false },
+      { day: 21, wrap: "wrap-teal",    tall: false },
+      { day: 8,  wrap: "wrap-violet",  tall: false },
+      { day: 5,  wrap: "wrap-crimson", tall: false },
+      { day: 18, wrap: "wrap-crimson", tall: true  },
+      { day: 11, wrap: "wrap-sand",    tall: false },
+      { day: 4,  wrap: "wrap-navy",    tall: false },
+      { day: 23, wrap: "wrap-copper",  tall: false },
+      { day: 10, wrap: "wrap-gold",    tall: false },
+      { day: 6,  wrap: "wrap-pine",    tall: false },
+      { day: 9,  wrap: "wrap-plum",    tall: false },
+      { day: 13, wrap: "wrap-teal",    tall: false },
+      { day: 14, wrap: "wrap-rosewood",tall: false },
+      { day: 16, wrap: "wrap-violet",  tall: false },
+      { day: 17, wrap: "wrap-sand",    tall: false },
+      { day: 20, wrap: "wrap-navy",    tall: false },
+      { day: 22, wrap: "wrap-gold",    tall: false },
+      { day: 24, wrap: "wrap-crimson", tall: false }
+    ];
+
+    function loadOpened() {
+      try {
+        const raw = localStorage.getItem(STORAGE_OPENED_KEY);
+        return new Set(raw ? JSON.parse(raw) : []);
+      } catch {
+        return new Set();
+      }
+    }
+
+    function saveOpened(setObj) {
+      try {
+        localStorage.setItem(STORAGE_OPENED_KEY, JSON.stringify([...setObj]));
+      } catch {}
+    }
+
+    const openedDays = loadOpened();
+    const doorOverlay = document.getElementById("doorOverlay");
+
+    setTimeout(() => {
+      doorOverlay.classList.add("opening");
+    }, 650);
+    setTimeout(() => {
+      doorOverlay.classList.add("opened");
+    }, 1650);
+    doorOverlay.addEventListener("click", () => {
+      doorOverlay.classList.add("opening", "opened");
+    });
+
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalTag = document.getElementById("modalTag");
+    const modalMedia = document.getElementById("modalMedia");
+    const modalMsg = document.getElementById("modalMsg");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+
+    function openGiftModal(day) {
+      const item = gifts[day] || { message: "", imageUrl: "", drivePreviewUrl: "" };
+      modalTag.textContent = `DÍA ${day} DE DICIEMBRE`;
+      modalMsg.textContent = item.message;
+      modalMedia.innerHTML = "";
+      modalMedia.style.display = "none";
+
+      if (item.drivePreviewUrl) {
+        const iframe = document.createElement("iframe");
+        iframe.src = item.drivePreviewUrl;
+        iframe.allow = "autoplay";
+        modalMedia.appendChild(iframe);
+        modalMedia.style.display = "block";
+      } else if (item.imageUrl) {
+        const img = document.createElement("img");
+        img.src = item.imageUrl;
+        img.alt = `Día ${day}`;
+        modalMedia.appendChild(img);
+        modalMedia.style.display = "block";
+      }
+
+      modalBackdrop.classList.add("open");
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove("open");
+      modalMedia.innerHTML = "";
+      modalMedia.style.display = "none";
+    }
+
+    closeModalBtn.addEventListener("click", closeModal);
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+
+    const giftsGrid = document.getElementById("giftsGrid");
+
+    function renderGrid() {
+      giftsGrid.innerHTML = "";
+
+      tileLayout.forEach(({ day, wrap, tall }) => {
+        const isUnlocked = day <= MAX_UNLOCKED_DAY;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `gift-tile ${wrap} ${tall ? "span-2" : ""} ${isUnlocked ? "unlocked" : "locked"}`;
+        btn.disabled = !isUnlocked;
+
+        const badge = document.createElement("span");
+        badge.className = "day-badge";
+        badge.textContent = day;
+        btn.appendChild(badge);
+
+        const knot = document.createElement("span");
+        knot.className = "bow-knot";
+        knot.setAttribute("aria-hidden", "true");
+        btn.appendChild(knot);
+
+        if (!isUnlocked) {
+          const lock = document.createElement("span");
+          lock.className = "lock-pill";
+          lock.textContent = `🔒 ${day} dic`;
+          btn.appendChild(lock);
+        } else if (openedDays.has(day)) {
+          const openedTag = document.createElement("span");
+          openedTag.className = "opened-pill";
+          openedTag.textContent = "Abierto";
+          btn.appendChild(openedTag);
+        }
+
+        if (isUnlocked) {
+          btn.addEventListener("click", () => {
+            openedDays.add(day);
+            saveOpened(openedDays);
+            renderGrid();
+            openGiftModal(day);
+          });
+        }
+
+        giftsGrid.appendChild(btn);
+      });
+    }
+
+    renderGrid();
+  </script>
+</body>
+</html>
